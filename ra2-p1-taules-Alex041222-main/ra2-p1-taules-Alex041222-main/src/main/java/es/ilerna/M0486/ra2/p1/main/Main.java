@@ -1,6 +1,8 @@
 package es.ilerna.M0486.ra2.p1.main;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Scanner;
@@ -15,45 +17,62 @@ public class Main {
 		int option;
 
 		do {
-			System.out.println("\n===== MENÚ =====");
-			System.out.println("1. Crear taula 'student'");
-			System.out.println("2. Afegir columna 'email' a la taula 'student'");
-			System.out.println("3. Eliminar columna 'email' de la taula 'student'");
-			System.out.println("4. Eliminar taula 'student'");
-			System.out.println("0. Sortir");
-			System.out.print("Selecciona una opció: ");
+            System.out.println("\n===== MENÚ =====");
+            System.out.println("1. Crear taula 'student'");
+            System.out.println("2. Afegir columna 'email' a la taula 'student'");
+            System.out.println("3. Eliminar columna 'email' de la taula 'student'");
+            System.out.println("4. Eliminar taula 'student'");
+            System.out.println("5. Introduir un nou student");
+            System.out.println("6. Mostrar un student per ID");
+            System.out.println("7. Eliminar un student per ID");
+            System.out.println("8. Editar un student per ID");
+            System.out.println("0. Sortir");
+            System.out.print("Selecciona una opció: ");;
 			
-			while (!sc.hasNextInt()) {
-				System.out.print("Introdueix un número vàlid: ");
-				sc.next();
-			}
-			
-			option = sc.nextInt();
-			
-			switch (option) {
-				case 1:
-					createTable();
-					break;
-				case 2:
-					addEmailColumn();
-					break;
-				case 3:
-					dropEmailColumn();
-					break;
-				case 4:
-					dropTable();
-					break;
-				case 0:
-					DBConnector.closeConnection();
-					System.out.println("Sortint del programa...");
-					break;
-				default:
-					System.out.println("Opció no vàlida.");
-			}
-		
-		} while (option != 0);
-		
-		sc.close();
+            while (!sc.hasNextInt()) {
+                System.out.print("Introdueix un número vàlid: ");
+                sc.next();
+            }
+
+            option = sc.nextInt();
+            sc.nextLine(); 
+
+            switch (option) {
+                case 1:
+                    createTable();
+                    break;
+                case 2:
+                    addEmailColumn();
+                    break;
+                case 3:
+                    dropEmailColumn();
+                    break;
+                case 4:
+                    dropTable();
+                    break;
+                case 5:
+                    insertStudent();
+                    break;
+                case 6:
+                    showStudent();
+                    break;
+                case 7:
+                    deleteStudent();
+                    break;
+                case 8:
+                    editStudent();
+                    break;
+                case 0:
+                    DBConnector.closeConnection();
+                    System.out.println("Sortint del programa...");
+                    break;
+                default:
+                    System.out.println("Opció no vàlida.");
+            }
+
+        } while (option != 0);
+
+        sc.close();
 	}
 
 	public static void createTable() {
@@ -125,4 +144,133 @@ public class Main {
 				    System.out.println("Error general: " + e.getMessage());
 				}
 			}
-		}
+	public static void insertStudent() {
+        System.out.print("Introdueix l'ID del nou student: ");
+        int id = sc.nextInt();
+        sc.nextLine(); 
+        System.out.print("Introdueix el nom: ");
+        String name = sc.nextLine();
+        System.out.print("Introdueix el cognom: ");
+        String surname = sc.nextLine();
+        System.out.print("Introdueix l'email: ");
+        String email = sc.nextLine();
+
+        String sql = "INSERT INTO student (id, name, surname, email) VALUES (?, ?, ?, ?)";
+
+        try (Connection conn = connector.connector();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, id);
+            pstmt.setString(2, name);
+            pstmt.setString(3, surname);
+            pstmt.setString(4, email);
+            int rows = pstmt.executeUpdate();
+            if (rows > 0) {
+                System.out.println("Student inserit correctament.");
+            }
+        } catch (SQLException e) {
+            if (e.getErrorCode() == 1062) { 
+                System.out.println("L'ID ja existeix. No s'ha inserit el student.");
+            } else {
+                System.out.println("Error en inserir el student: " + e.getMessage());
+            }
+        } catch (Exception e) {
+            System.out.println("Error general: " + e.getMessage());
+        }
+    }
+
+    public static void showStudent() {
+        System.out.print("Introdueix l'ID del student a mostrar: ");
+        int id = sc.nextInt();
+
+        String sql = "SELECT * FROM student WHERE id = ?";
+
+        try (Connection conn = connector.connector();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, id);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                Student student = new Student(rs.getInt("id"), rs.getString("name"), rs.getString("surname"), rs.getString("email"));
+                System.out.println(student.toString());
+            } else {
+                System.out.println("No existeix cap student amb aquest ID.");
+            }
+        } catch (SQLException e) {
+            System.out.println("Error en mostrar el student: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("Error general: " + e.getMessage());
+        }
+    }
+
+    public static void deleteStudent() {
+        System.out.print("Introdueix l'ID del student a eliminar: ");
+        int id = sc.nextInt();
+
+        String sql = "DELETE FROM student WHERE id = ?";
+
+        try (Connection conn = connector.connector();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, id);
+            int rows = pstmt.executeUpdate();
+            if (rows > 0) {
+                System.out.println("Student eliminat correctament.");
+            } else {
+                System.out.println("No existeix cap student amb aquest ID.");
+            }
+        } catch (SQLException e) {
+            System.out.println("Error en eliminar el student: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("Error general: " + e.getMessage());
+        }
+    }
+
+    public static void editStudent() {
+        System.out.print("Introdueix l'ID del student a editar: ");
+        int id = sc.nextInt();
+        sc.nextLine(); 
+
+      
+        String checkSql = "SELECT * FROM student WHERE id = ?";
+        try (Connection conn = connector.connector();
+             PreparedStatement checkPstmt = conn.prepareStatement(checkSql)) {
+            checkPstmt.setInt(1, id);
+            ResultSet rs = checkPstmt.executeQuery();
+            if (!rs.next()) {
+                System.out.println("No existeix cap student amb aquest ID.");
+                return;
+            }
+        } catch (SQLException e) {
+            System.out.println("Error en comprovar el student: " + e.getMessage());
+            return;
+        } catch (Exception e) {
+            System.out.println("Error general: " + e.getMessage());
+            return;
+        }
+
+        
+        System.out.println("Quin camp vols editar? (name, surname, email): ");
+        String field = sc.nextLine().toLowerCase();
+        if (!field.equals("name") && !field.equals("surname") && !field.equals("email")) {
+            System.out.println("Camp no vàlid.");
+            return;
+        }
+
+        System.out.print("Introdueix el nou valor: ");
+        String newValue = sc.nextLine();
+
+        String sql = "UPDATE student SET " + field + " = ? WHERE id = ?";
+
+        try (Connection conn = connector.connector();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, newValue);
+            pstmt.setInt(2, id);
+            int rows = pstmt.executeUpdate();
+            if (rows > 0) {
+                System.out.println("Student editat correctament.");
+            }
+        } catch (SQLException e) {
+            System.out.println("Error en editar el student: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("Error general: " + e.getMessage());
+        }
+    }
+}
