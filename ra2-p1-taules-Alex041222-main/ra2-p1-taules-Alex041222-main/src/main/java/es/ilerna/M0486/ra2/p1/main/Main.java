@@ -17,25 +17,26 @@ public class Main {
 		int option;
 
 		do {
-            System.out.println("\n===== MENÚ =====");
-            System.out.println("1. Crear taula 'student'");
-            System.out.println("2. Afegir columna 'email' a la taula 'student'");
-            System.out.println("3. Eliminar columna 'email' de la taula 'student'");
-            System.out.println("4. Eliminar taula 'student'");
-            System.out.println("5. Introduir un nou student");
-            System.out.println("6. Mostrar un student per ID");
-            System.out.println("7. Eliminar un student per ID");
-            System.out.println("8. Editar un student per ID");
-            System.out.println("0. Sortir");
-            System.out.print("Selecciona una opció: ");;
-			
-            while (!sc.hasNextInt()) {
-                System.out.print("Introdueix un número vàlid: ");
-                sc.next();
-            }
-
-            option = sc.nextInt();
-            sc.nextLine(); 
+			 System.out.println("\n===== MENÚ =====");
+	            System.out.println("1. Crear taula 'student'");
+	            System.out.println("2. Afegir columna 'email' a la taula 'student'");
+	            System.out.println("3. Eliminar columna 'email' de la taula 'student'");
+	            System.out.println("4. Eliminar taula 'student'");
+	            System.out.println("5. Introduir un nou student");
+	            System.out.println("6. Mostrar un student per ID");
+	            System.out.println("7. Eliminar un student per ID");
+	            System.out.println("8. Editar un student per ID");
+	            System.out.println("9. Crear procedure obtenir_alumnes_inici_cognom_vocal");
+	            System.out.println("10. Cridar procedure obtenir_alumnes_inici_cognom_vocal");
+	            System.out.println("11. EXTRA: Crear i cridar procedure avançat per lletra");
+	            System.out.println("0. Sortir");
+	            System.out.print("Selecciona una opció: ");
+	            while (!sc.hasNextInt()) {
+	                System.out.print("Introdueix un número vàlid: ");
+	                sc.next();
+	            }
+	            option = sc.nextInt();
+	            sc.nextLine();; 
 
             switch (option) {
                 case 1:
@@ -62,6 +63,15 @@ public class Main {
                 case 8:
                     editStudent();
                     break;
+                case 9:
+                    createProcedureVocal();
+                    break;
+                case 10:
+                    callProcedureVocal();
+                    break;
+                case 11:
+                    createAndCallProcedureAvanzado();
+                    break;
                 case 0:
                     DBConnector.closeConnection();
                     System.out.println("Sortint del programa...");
@@ -69,11 +79,80 @@ public class Main {
                 default:
                     System.out.println("Opció no vàlida.");
             }
-
         } while (option != 0);
-
         sc.close();
-	}
+    }
+
+	 public static void createProcedureVocal() {
+	        String sql = "CREATE PROCEDURE obtenir_alumnes_inici_cognom_vocal() " +
+	                     "BEGIN " +
+	                     "SELECT * FROM student WHERE UPPER(SUBSTRING(surname, 1, 1)) IN ('A', 'E', 'I', 'O', 'U'); " +
+	                     "END";
+	        try (Connection conn = connector.connector();
+	             Statement stmt = conn.createStatement()) {
+	            stmt.executeUpdate(sql);
+	            System.out.println("Procedure 'obtenir_alumnes_inici_cognom_vocal' creat correctament.");
+	        } catch (SQLException e) {
+	            System.out.println("Error en crear el procedure: " + e.getMessage());
+	        } catch (Exception e) {
+	            System.out.println("Error general: " + e.getMessage());
+	        }
+	    }
+	 
+	 public static void callProcedureVocal() {
+	        String sql = "CALL obtenir_alumnes_inici_cognom_vocal()";
+	        try (Connection conn = connector.connector();
+	             Statement stmt = conn.createStatement();
+	             ResultSet rs = stmt.executeQuery(sql)) {
+	            System.out.println("Estudiants amb cognom començant per vocal:");
+	            while (rs.next()) {
+	                Student student = new Student(rs.getInt("id"), rs.getString("name"), rs.getString("surname"), rs.getString("email"));
+	                System.out.println(student.toString());
+	            }
+	        } catch (SQLException e) {
+	            System.out.println("Error en cridar el procedure: " + e.getMessage());
+	        } catch (Exception e) {
+	            System.out.println("Error general: " + e.getMessage());
+	        }
+	    }
+
+	 public static void createAndCallProcedureAvanzado() {
+	        System.out.print("Introdueix la lletra inicial del cognom: ");
+	        String letter = sc.next().toUpperCase();
+	        String createSql = "CREATE PROCEDURE obtenir_alumnes_per_lletra(IN lletra CHAR(1)) " +
+	                           "BEGIN " +
+	                           "SELECT * FROM student WHERE UPPER(SUBSTRING(surname, 1, 1)) = lletra; " +
+	                           "END";
+	        try (Connection conn = connector.connector();
+	             Statement stmt = conn.createStatement()) {
+	            stmt.executeUpdate(createSql);
+	            System.out.println("Procedure avançat 'obtenir_alumnes_per_lletra' creat correctament.");
+	        } catch (SQLException e) {
+	            if (e.getErrorCode() != 1304) { 
+	                System.out.println("Error en crear el procedure avançat: " + e.getMessage());
+	                return;
+	            }
+	        } catch (Exception e) {
+	            System.out.println("Error general en crear: " + e.getMessage());
+	            return;
+	        }
+	        String callSql = "CALL obtenir_alumnes_per_lletra(?)";
+	        try (Connection conn = connector.connector();
+	             PreparedStatement pstmt = conn.prepareStatement(callSql)) {
+	            pstmt.setString(1, letter);
+	            ResultSet rs = pstmt.executeQuery();
+	            System.out.println("Estudiants amb cognom començant per '" + letter + "':");
+	            while (rs.next()) {
+	                Student student = new Student(rs.getInt("id"), rs.getString("name"), rs.getString("surname"), rs.getString("email"));
+	                System.out.println(student.toString());
+	            }
+	        } catch (SQLException e) {
+	            System.out.println("Error en cridar el procedure avançat: " + e.getMessage());
+	        } catch (Exception e) {
+	            System.out.println("Error general: " + e.getMessage());
+	        }
+	    }
+	
 
 	public static void createTable() {
 		String sql = "CREATE TABLE IF NOT EXISTS student (" +
