@@ -1,1 +1,0 @@
-# RA2-P1-TAULES
